@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iMarket - Premium Apple Products</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for Apple-inspired minimalist look */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7; /* Very light background */
+        }
+        .product-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        /* Style the primary button to look clean and professional */
+        .primary-btn {
+            background-color: #1f2937; /* Dark Gray/Black */
+            color: white;
+            transition: background-color 0.3s;
+        }
+        .primary-btn:hover {
+            background-color: #4b5563;
+        }
+        /* Cart visibility state */
+        .cart-overlay-hidden {
+            transform: translateX(100%);
+        }
+        .cart-overlay-visible {
+            transform: translateX(0);
+        }
+        /* Custom scrollbar for better mobile view */
+        .overflow-y-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .overflow-y-scroll::-webkit-scrollbar-thumb {
+            background-color: #d1d5db;
+            border-radius: 3px;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <!-- Header & Navigation -->
+    <header class="sticky top-0 z-40 bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">
+                i<span class="font-light text-gray-700">Market</span> 
+            </h1>
+            
+            <!-- Cart Icon -->
+            <button id="open-cart-btn" class="relative p-2 rounded-full bg-gray-100 text-gray-900 hover:bg-gray-200 transition duration-300 shadow-sm">
+                <!-- Shopping Cart SVG Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                    <circle cx="9" cy="21" r="1"/>
+                    <circle cx="20" cy="21" r="1"/>
+                    <path d="M1 1h4l2.68 12.42a2 2 0 0 0 2 1.58h9.72a2 2 0 0 0 2-1.58L23 6H6"/>
+                </svg>
+                <span id="cart-count" class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-500 rounded-full">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area: Product Grid -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <h2 class="text-4xl font-light text-gray-900 mb-8 border-b-2 border-gray-300 pb-2">The Essentials</h2>
+        
+        <!-- Product Grid -->
+        <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <!-- Product Cards will be inserted here by JavaScript -->
+        </div>
+    </main>
+
+    <!-- Shopping Cart Sidebar (Off-Canvas) -->
+    <div id="cart-overlay" class="fixed top-0 right-0 h-full w-full sm:w-96 bg-white shadow-2xl z-50 transition-transform duration-500 cart-overlay-hidden">
+        <div class="flex flex-col h-full">
+            <!-- Cart Header -->
+            <div class="p-5 flex justify-between items-center border-b border-gray-200 bg-gray-50">
+                <h3 class="text-2xl font-semibold text-gray-900">Your Bag</h3>
+                <button id="close-cart-btn" class="text-gray-500 hover:text-gray-900 transition duration-300 p-1 rounded-full hover:bg-gray-200">
+                    <!-- Close Icon (X) -->
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Cart Items List -->
+            <div id="cart-items-container" class="flex-grow overflow-y-scroll p-4 space-y-4">
+                <p id="empty-cart-message" class="text-gray-500 text-center mt-10">Your bag is empty. Start shopping!</p>
+                <!-- Cart items will be rendered here -->
+            </div>
+
+            <!-- Cart Footer -->
+            <div class="p-5 border-t border-gray-200 bg-gray-50">
+                <div class="flex justify-between items-center text-xl font-bold text-gray-900 mb-4">
+                    <span>Subtotal:</span>
+                    <span id="cart-total">$0.00</span>
+                </div>
+                <button id="checkout-btn" class="primary-btn w-full py-3 font-bold rounded-xl shadow-lg disabled:opacity-50" disabled>
+                    Check Out
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript for Product Logic and Cart Management -->
+    <script>
+        const products = [
+            { id: 1, name: 'iPhone 16 Pro Max', team: 'Titanium, 512GB', price: 1299.00, image: 'https://placehold.co/400x400/D1D5DB/1F2937?text=iPhone' },
+            { id: 2, name: 'MacBook Pro 14" M4', team: 'Space Black, 32GB/1TB', price: 2499.00, image: 'https://placehold.co/400x400/D1D5DB/1F2937?text=MacBook' },
+            { id: 3, name: 'iPad Air (6th Gen)', team: 'Blue, 256GB', price: 799.00, image: 'https://placehold.co/400x400/D1D5DB/1F2937?text=iPad+Air' },
+            { id: 4, name: 'AirPods Max 2', team: 'Silver', price: 549.00, image: 'https://placehold.co/400x400/D1D5DB/1F2937?text=AirPods+Max' },
+            { id: 5, name: 'Apple Watch X', team: 'Midnight, Cellular', price: 499.00, image: 'https://placehold.co/400x400/D1D5DB/1F2937?text=Watch' },
+            { id: 6, name: 'Studio Display 6K', team: 'Nano-texture glass', price: 1599.00, image: 'https://placehold.co/400x400/D1D5DB/1F2937?text=Display' },
+        ];
+
+        let cart = []; // Array to store cart items: [{ id, name, price, quantity }]
+
+        const productGrid = document.getElementById('product-grid');
+        const cartOverlay = document.getElementById('cart-overlay');
+        const openCartBtn = document.getElementById('open-cart-btn');
+        const closeCartBtn = document.getElementById('close-cart-btn');
+        const cartCountSpan = document.getElementById('cart-count');
+        const cartItemsContainer = document.getElementById('cart-items-container');
+        const cartTotalSpan = document.getElementById('cart-total');
+        const emptyCartMessage = document.getElementById('empty-cart-message');
+        const checkoutBtn = document.getElementById('checkout-btn');
+
+        // --- Utility Functions ---
+
+        /**
+         * Formats a number as currency.
+         * @param {number} amount
+         * @returns {string}
+         */
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+            }).format(amount);
+        };
+
+        // --- Rendering Functions ---
+
+        /**
+         * Renders all product cards on the main page.
+         */
+        const renderProducts = () => {
+            productGrid.innerHTML = products.map(product => `
+                <div id="product-${product.id}" class="product-card bg-white rounded-xl overflow-hidden shadow-lg border border-gray-200 flex flex-col">
+                    <!-- Image with subtle gray border -->
+                    <img src="${product.image}" onerror="this.onerror=null; this.src='https://placehold.co/400x400/D1D5DB/1F2937?text=Image+Error';" alt="${product.name}" class="w-full h-auto object-cover border-b border-gray-100">
+                    <div class="p-5 flex flex-col flex-grow">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-1">${product.name}</h3>
+                        <p class="text-sm text-gray-500 mb-4">${product.team}</p>
+                        <div class="mt-auto flex justify-between items-center">
+                            <span class="text-lg font-bold text-gray-900">${formatCurrency(product.price)}</span>
+                            <button
+                                class="add-to-cart-btn primary-btn py-2 px-4 text-sm font-medium rounded-full hover:shadow-lg transition duration-300"
+                                data-product-id="${product.id}"
+                            >
+                                Add to Bag
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Attach event listeners to all new "Add to Bag" buttons
+            document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const productId = parseInt(event.currentTarget.dataset.productId);
+                    addToCart(productId);
+                });
+            });
+        };
+
+        /**
+         * Renders the cart contents and updates totals.
+         */
+        const renderCart = () => {
+            if (cart.length === 0) {
+                cartItemsContainer.innerHTML = '';
+                emptyCartMessage.classList.remove('hidden');
+                checkoutBtn.disabled = true;
+                cartTotalSpan.textContent = formatCurrency(0);
+                // Set cart count to 0
+                cartCountSpan.textContent = 0; 
+                return;
+            }
+
+            emptyCartMessage.classList.add('hidden');
+            checkoutBtn.disabled = false;
+
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            cartTotalSpan.textContent = formatCurrency(total);
+            cartCountSpan.textContent = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+            cartItemsContainer.innerHTML = cart.map(item => `
+                <div class="flex justify-between items-center bg-gray-100 p-3 rounded-xl border border-gray-200">
+                    <div class="flex-grow">
+                        <p class="text-gray-900 font-medium">${item.name}</p>
+                        <p class="text-xs text-gray-500">${item.team}</p>
+                        <p class="text-sm text-gray-700">${formatCurrency(item.price)} x ${item.quantity}</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-lg font-bold text-gray-800">${formatCurrency(item.price * item.quantity)}</span>
+                        <!-- Quantity Control - Simplified for this example, just a remove button -->
+                        <button class="remove-from-cart-btn text-gray-400 hover:text-red-500 transition p-1 rounded-full hover:bg-red-50" data-product-id="${item.id}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Attach event listeners to remove buttons
+            document.querySelectorAll('.remove-from-cart-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    const productId = parseInt(event.currentTarget.dataset.productId);
+                    removeFromCart(productId);
+                });
+            });
+        };
+
+        // --- Cart Management Logic ---
+
+        /**
+         * Adds a product to the cart or increments its quantity.
+         * @param {number} productId - The ID of the product to add.
+         */
+        const addToCart = (productId) => {
+            const existingItem = cart.find(item => item.id === productId);
+            const product = products.find(p => p.id === productId);
+
+            if (!product) {
+                console.error('Product not found:', productId);
+                return;
+            }
+
+            if (existingItem) {
+                existingItem.quantity += 1;
+            } else {
+                // Find the product details to store in the cart
+                const { id, name, price, team } = product;
+                cart.push({ id, name, price, quantity: 1, team });
+            }
+
+            renderCart();
+            showCartMessage(`${product.name} added to bag.`);
+        };
+
+        /**
+         * Removes one unit of a product from the cart.
+         * @param {number} productId - The ID of the product to remove.
+         */
+        const removeFromCart = (productId) => {
+            const itemIndex = cart.findIndex(item => item.id === productId);
+
+            if (itemIndex > -1) {
+                const item = cart[itemIndex];
+                if (item.quantity > 1) {
+                    item.quantity -= 1;
+                } else {
+                    cart.splice(itemIndex, 1);
+                }
+                showCartMessage('Item quantity decreased.');
+            } else {
+                showCartMessage('Item not found in bag.');
+            }
+
+            renderCart();
+        };
+
+        // --- UI Interactions ---
+
+        /**
+         * Shows a temporary message (simulating a toast notification).
+         * @param {string} message
+         */
+        const showCartMessage = (message) => {
+            // Using console.log as a non-intrusive alternative to alert/toast UI for this simple example.
+            console.log("🛒 Bag Status:", message);
+        };
+
+
+        const toggleCart = (show) => {
+            if (show === true) {
+                cartOverlay.classList.remove('cart-overlay-hidden');
+                cartOverlay.classList.add('cart-overlay-visible');
+            } else {
+                cartOverlay.classList.remove('cart-overlay-visible');
+                cartOverlay.classList.add('cart-overlay-hidden');
+            }
+        }
+
+        // --- Event Listeners ---
+
+        openCartBtn.addEventListener('click', () => toggleCart(true));
+        closeCartBtn.addEventListener('click', () => toggleCart(false));
+        
+        checkoutBtn.addEventListener('click', () => {
+            // Simulate a checkout process using a custom message box instead of alert()
+            const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            if(cart.length > 0) {
+                 console.log(`Checkout initiated for ${formatCurrency(totalAmount)}. Thank you!`);
+                 showCartMessage(`Order Placed: ${formatCurrency(totalAmount)}. Your bag has been cleared.`);
+                 cart = [];
+                 renderCart();
+                 toggleCart(false);
+            }
+        });
+
+
+        // --- Initialization ---
+        window.onload = () => {
+            renderProducts();
+            renderCart(); // Initial cart render
+        };
+    </script>
+</body>
+</html>
+
